@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>траваVPN</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Unbounded:wght@400;700;900&family=Manrope:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg:       #060a08;
+    --card:     #0c1410;
+    --border:   #172318;
+    --accent:   #4cff72;
+    --acc2:     #2dcc50;
+    --acc-dim:  rgba(76,255,114,0.08);
+    --acc-glow: rgba(76,255,114,0.22);
+    --red:      #ff4f4f;
+    --yellow:   #f5d020;
+    --text:     #d8f0dc;
+    --muted:    #3d5c42;
+    --mono:     'IBM Plex Mono', monospace;
+    --head:     'Unbounded', sans-serif;
+    --sans:     'Manrope', sans-serif;
+    --r:        14px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    padding-bottom: 76px;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    padding: 18px 20px 18px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0;
+    background: rgba(6,10,8,0.94);
+    backdrop-filter: blur(18px);
+    z-index: 50;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-leaf {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--acc2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 19px;
+    box-shadow: 0 0 16px var(--acc-glow);
+  }
+  .logo-name {
+    font-family: var(--head);
+    font-size: 15px; font-weight: 900;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+  .logo-name em { font-style: normal; color: var(--accent); }
+
+  .status-pill {
+    display: flex; align-items: center; gap: 6px;
+    font-family: var(--mono); font-size: 11px; font-weight: 600;
+    padding: 5px 11px; border-radius: 20px; border: 1px solid;
+    transition: all 0.3s;
+  }
+  .status-pill.on  { color: var(--accent); border-color: rgba(76,255,114,0.3); background: var(--acc-dim); }
+  .status-pill.off { color: var(--red);    border-color: rgba(255,79,79,0.3);  background: rgba(255,79,79,0.07); }
+  .pill-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .status-pill.on .pill-dot { animation: blink 2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* ── PAGES ── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── HOME ── */
+  .pad { padding: 18px 18px; display: flex; flex-direction: column; gap: 12px; }
+
+  .greeting-block {
+    padding: 18px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    position: relative; overflow: hidden;
+  }
+  .greeting-block::after {
+    content: '🌿';
+    position: absolute; right: 14px; top: 50%;
+    transform: translateY(-50%);
+    font-size: 48px; opacity: 0.12;
+  }
+  .greet-label { font-size: 11px; font-family: var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 6px; }
+  .greet-name  { font-family: var(--head); font-size: 20px; font-weight: 900; color: var(--accent); }
+
+  .server-block {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 16px;
+    display: flex; align-items: center; gap: 14px;
+    position: relative; overflow: hidden;
+  }
+  .server-block::before {
+    content: ''; position: absolute; top: -20px; right: -20px;
+    width: 90px; height: 90px;
+    background: radial-gradient(circle, rgba(76,255,114,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .srv-flag {
+    width: 48px; height: 48px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; flex-shrink: 0;
+  }
+  .srv-info { flex: 1; }
+  .srv-lbl  { font-size: 10px; font-family: var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 3px; }
+  .srv-name { font-family: var(--head); font-size: 17px; font-weight: 700; }
+  .srv-host { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+  .srv-host span { color: var(--accent); }
+
+  .ping-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .ping-ms   { font-family: var(--mono); font-size: 20px; font-weight: 700; transition: color 0.4s; }
+  .ping-ms.good { color: var(--accent); }
+  .ping-ms.ok   { color: var(--yellow); }
+  .ping-ms.bad  { color: var(--red); }
+  .ping-lbl { font-size: 9px; color: var(--muted); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.5px; }
+  .spin { display: inline-block; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .btn-connect {
+    width: 100%; padding: 15px; border: none; border-radius: var(--r);
+    font-family: var(--head); font-size: 14px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: all 0.25s; letter-spacing: 0px;
+  }
+  .btn-connect.on  { background: linear-gradient(135deg, var(--accent), var(--acc2)); color: #050a06; box-shadow: 0 4px 20px var(--acc-glow); }
+  .btn-connect.off { background: var(--card); border: 1px solid var(--border); color: var(--text); }
+  .btn-connect:active { transform: scale(0.97); }
+
+  .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 14px; }
+  .stat-k { font-size: 10px; font-family: var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+  .stat-v { font-size: 17px; font-weight: 700; font-family: var(--mono); color: var(--accent); }
+  .stat-s { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  .sub-block { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 16px; }
+  .sub-head  { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .sub-tag   {
+    font-family: var(--mono); font-size: 10px; font-weight: 600; color: var(--accent);
+    text-transform: uppercase; letter-spacing: 2px;
+    background: var(--acc-dim); border: 1px solid rgba(76,255,114,0.2);
+    padding: 3px 8px; border-radius: 6px;
+  }
+  .sub-exp   { font-size: 12px; color: var(--muted); text-align: right; }
+  .sub-exp strong { color: var(--text); }
+  .sub-name  { font-family: var(--head); font-size: 16px; font-weight: 700; margin-top: 8px; margin-bottom: 12px; }
+  .prog-track { height: 4px; background: rgba(255,255,255,0.05); border-radius: 3px; margin-bottom: 7px; }
+  .prog-fill  { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--acc2)); }
+  .sub-nums  { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); font-family: var(--mono); }
+  .btn-renew {
+    width: 100%; margin-top: 12px; padding: 11px;
+    background: none; border: 1px solid rgba(76,255,114,0.25); border-radius: 10px;
+    color: var(--accent); font-family: var(--sans); font-size: 13px; font-weight: 700;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .btn-renew:active { background: var(--acc-dim); }
+
+  /* ── CONFIG PAGE ── */
+  .page-hdr { padding: 18px 18px 14px; border-bottom: 1px solid var(--border); }
+  .page-ttl { font-family: var(--head); font-size: 19px; font-weight: 900; letter-spacing: -0.5px; }
+  .page-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+  .cfg-pad { padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
+
+  /* No config banner */
+  .no-config {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 28px 20px;
+    text-align: center;
+  }
+  .no-config-ico { font-size: 40px; margin-bottom: 12px; }
+  .no-config-ttl { font-family: var(--head); font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+  .no-config-txt { font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+  .cfg-box { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
+  .cfg-tabs { display: flex; border-bottom: 1px solid var(--border); }
+  .ctab {
+    flex: 1; padding: 11px 6px; text-align: center;
+    font-size: 11px; font-weight: 700; font-family: var(--mono);
+    color: var(--muted); cursor: pointer; background: none; border: none;
+    text-transform: uppercase; letter-spacing: 0.5px; transition: all 0.2s;
+  }
+  .ctab.active { color: var(--accent); border-bottom: 2px solid var(--accent); margin-bottom: -1px; }
+  .cfg-body { padding: 14px; }
+  .cfg-str {
+    font-family: var(--mono); font-size: 9.5px; color: var(--muted);
+    word-break: break-all; background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px; line-height: 1.7;
+  }
+  .cfg-str .hi { color: var(--accent); }
+  #qr-wrap { display: flex; justify-content: center; padding: 8px 0; }
+  #qr-wrap canvas { border-radius: 8px; }
+
+  .btn-copy {
+    width: 100%; margin-top: 10px; padding: 11px;
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px;
+    color: var(--text); font-family: var(--sans); font-size: 13px; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+    transition: all 0.2s;
+  }
+  .btn-copy:active { background: var(--border); }
+  .btn-copy.ok { color: var(--accent); border-color: rgba(76,255,114,0.3); }
+
+  .guide-item { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
+  .guide-head { display: flex; align-items: center; gap: 12px; padding: 13px 14px; cursor: pointer; }
+  .guide-ico  { font-size: 19px; }
+  .guide-ttl  { flex: 1; font-size: 13px; font-weight: 600; }
+  .guide-arr  { color: var(--muted); font-size: 15px; transition: transform 0.2s; }
+  .guide-item.open .guide-arr { transform: rotate(90deg); }
+  .guide-steps { display: none; padding: 0 14px 13px; }
+  .guide-item.open .guide-steps { display: block; }
+  .step { display: flex; gap: 10px; align-items: flex-start; margin-top: 8px; }
+  .step-n {
+    width: 20px; height: 20px; background: var(--accent); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; color: #050a06; flex-shrink: 0; margin-top: 1px;
+  }
+  .step-t { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .step-t strong { color: var(--text); }
+
+  /* ── SUPPORT PAGE ── */
+  .chat-msgs { padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; min-height: 180px; }
+  .msg { max-width: 86%; border-radius: 14px; padding: 10px 14px; font-size: 14px; line-height: 1.5; }
+  .msg.bot  { background: var(--card); border: 1px solid var(--border); border-bottom-left-radius: 4px; align-self: flex-start; }
+  .msg.user { background: linear-gradient(135deg, var(--accent), var(--acc2)); color: #050a06; font-weight: 700; border-bottom-right-radius: 4px; align-self: flex-end; }
+  .chat-in { display: flex; gap: 8px; padding: 0 18px 14px; }
+  .chat-inp {
+    flex: 1; background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 11px 13px; font-family: var(--sans); font-size: 14px; color: var(--text);
+    outline: none; transition: border-color 0.2s;
+  }
+  .chat-inp:focus { border-color: var(--accent); }
+  .chat-inp::placeholder { color: var(--muted); }
+  .btn-send {
+    width: 44px; height: 44px; background: linear-gradient(135deg, var(--accent), var(--acc2));
+    border: none; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; cursor: pointer; flex-shrink: 0; color: #050a06; transition: all 0.2s;
+  }
+  .btn-send:active { transform: scale(0.93); }
+  .typing-ind {
+    display: flex; align-items: center; gap: 4px; padding: 10px 14px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; border-bottom-left-radius: 4px; align-self: flex-start;
+  }
+  .typing-ind span { width: 6px; height: 6px; background: var(--muted); border-radius: 50%; animation: bob 1.2s infinite; }
+  .typing-ind span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-ind span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bob { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+
+  /* ── NAV ── */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: rgba(6,10,8,0.96); backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border); display: flex;
+    padding: 6px 0 20px; z-index: 100;
+  }
+  .nav-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 5px 0; cursor: pointer; border: none; background: none;
+  }
+  .nav-ico { font-size: 20px; filter: grayscale(1) opacity(0.35); transition: filter 0.2s; }
+  .nav-lbl { font-family: var(--sans); font-size: 9px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .nav-btn.active .nav-ico { filter: none; }
+  .nav-btn.active .nav-lbl { color: var(--accent); }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: 90px; left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    background: rgba(76,255,114,0.95); color: #050a06;
+    font-family: var(--sans); font-weight: 700; font-size: 13px;
+    padding: 9px 18px; border-radius: 20px; opacity: 0;
+    transition: all 0.25s; pointer-events: none; white-space: nowrap; z-index: 200;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  ::-webkit-scrollbar { width: 0; }
+</style>
+</head>
+<body>
+
+<!-- ══ HOME ══ -->
+<div class="page active" id="page-home">
+  <div class="header">
+    <div class="logo">
+      <div class="logo-leaf">🌿</div>
+      <div class="logo-name">трава<em>VPN</em></div>
+    </div>
+    <div class="status-pill on" id="vpn-badge">
+      <div class="pill-dot"></div>
+      <span id="badge-txt">ACTIVE</span>
+    </div>
+  </div>
+
+  <div class="pad">
+
+    <!-- Приветствие -->
+    <div class="greeting-block">
+      <div class="greet-label">Добро пожаловать</div>
+      <div class="greet-name" id="greet-name">Привет!</div>
+    </div>
+
+    <!-- Сервер + пинг -->
+    <div class="server-block">
+      <div class="srv-flag">🇸🇪</div>
+      <div class="srv-info">
+        <div class="srv-lbl">Сервер</div>
+        <div class="srv-name">Stockholm</div>
+        <div class="srv-host">Aeza · <span id="srv-host-txt">se1.aeza.network</span></div>
+      </div>
+      <div class="ping-wrap">
+        <div class="ping-ms good" id="ping-val">—</div>
+        <div class="ping-lbl" id="ping-lbl">пинг</div>
+      </div>
+    </div>
+
+    <!-- Кнопка -->
+    <button class="btn-connect on" id="btn-connect" onclick="toggleConnect()">
+      <span id="conn-ico">✓</span>
+      <span id="conn-txt">ПОДКЛЮЧЕНО</span>
+    </button>
+
+    <!-- Статы -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-k">Трафик</div>
+        <div class="stat-v" id="stat-traffic">—</div>
+        <div class="stat-s" id="stat-traffic-sub">—</div>
+      </div>
+      <div class="stat-card" id="speed-card" onclick="runSpeedTest()" style="cursor:pointer">
+        <div class="stat-k">Скорость ↓</div>
+        <div class="stat-v" id="stat-speed">—</div>
+        <div class="stat-s" id="stat-speed-sub">нажми для теста</div>
+      </div>
+    </div>
+
+    <!-- Подписка -->
+    <div class="sub-block" id="sub-block">
+      <div class="sub-head">
+        <div>
+          <div class="sub-tag" id="sub-plan-tag">—</div>
+          <div class="sub-name" id="sub-name">—</div>
+        </div>
+        <div class="sub-exp">Осталось<br><strong id="sub-days">—</strong></div>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" id="sub-prog" style="width:0%"></div>
+      </div>
+      <div class="sub-nums">
+        <span id="sub-used">—</span>
+        <span id="sub-left">—</span>
+      </div>
+      <button class="btn-renew" onclick="showToast('Напишите в поддержку для продления')">⚡ Продлить подписку</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ CONFIG ══ -->
+<div class="page" id="page-config">
+  <div class="page-hdr">
+    <div class="page-ttl">Конфиг</div>
+    <div class="page-sub">VLESS Reality · Stockholm</div>
+  </div>
+
+  <!-- Нет подписки -->
+  <div class="cfg-pad" id="cfg-no-sub">
+    <div class="no-config">
+      <div class="no-config-ico">🔒</div>
+      <div class="no-config-ttl">Конфиг недоступен</div>
+      <div class="no-config-txt">Конфиг выдаётся после оплаты подписки.<br>Напишите в поддержку для подключения.</div>
+    </div>
+  </div>
+
+  <!-- Есть подписка -->
+  <div class="cfg-pad" id="cfg-has-sub" style="display:none">
+    <div class="cfg-box">
+      <div class="cfg-tabs">
+        <button class="ctab active" onclick="ctab('str',this)">Строка</button>
+        <button class="ctab" onclick="ctab('qr',this)">QR-код</button>
+        <button class="ctab" onclick="ctab('sub',this)">Подписка</button>
+      </div>
+      <div class="cfg-body">
+        <div id="ct-str">
+          <div class="cfg-str" id="cfg-str-val">—</div>
+          <button class="btn-copy" id="btn-copy-cfg" onclick="copyConfig()">📋 Скопировать конфиг</button>
+        </div>
+        <div id="ct-qr" style="display:none">
+          <div id="qr-wrap"></div>
+          <div style="text-align:center;margin-top:10px;font-size:11px;color:var(--muted)">v2rayNG · Streisand · Shadowrocket</div>
+        </div>
+        <div id="ct-sub" style="display:none">
+          <div style="font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:10px">Ссылка для автообновления конфига:</div>
+          <div class="cfg-str" id="sub-link-val">—</div>
+          <button class="btn-copy" id="btn-copy-sub" onclick="copySubLink()">🔗 Скопировать ссылку</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="guide-item" id="g-android">
+      <div class="guide-head" onclick="toggleG('g-android')">
+        <span class="guide-ico">🤖</span><span class="guide-ttl">Android — v2rayNG</span><span class="guide-arr">›</span>
+      </div>
+      <div class="guide-steps">
+        <div class="step"><div class="step-n">1</div><div class="step-t">Установи <strong>v2rayNG</strong> из Google Play</div></div>
+        <div class="step"><div class="step-n">2</div><div class="step-t">Скопируй конфиг выше</div></div>
+        <div class="step"><div class="step-n">3</div><div class="step-t">Нажми <strong>+</strong> → <strong>«Импорт из буфера»</strong></div></div>
+        <div class="step"><div class="step-n">4</div><div class="step-t">Нажми ▶ для подключения</div></div>
+      </div>
+    </div>
+
+    <div class="guide-item" id="g-ios">
+      <div class="guide-head" onclick="toggleG('g-ios')">
+        <span class="guide-ico">🍎</span><span class="guide-ttl">iPhone — Streisand</span><span class="guide-arr">›</span>
+      </div>
+      <div class="guide-steps">
+        <div class="step"><div class="step-n">1</div><div class="step-t">Установи <strong>Streisand</strong> из App Store</div></div>
+        <div class="step"><div class="step-n">2</div><div class="step-t">Нажми <strong>+</strong> → <strong>«Сканировать QR»</strong></div></div>
+        <div class="step"><div class="step-n">3</div><div class="step-t">Отсканируй QR из вкладки выше</div></div>
+        <div class="step"><div class="step-n">4</div><div class="step-t">Включи VPN переключателем</div></div>
+      </div>
+    </div>
+
+    <div class="guide-item" id="g-win">
+      <div class="guide-head" onclick="toggleG('g-win')">
+        <span class="guide-ico">🖥️</span><span class="guide-ttl">Windows — Nekoray</span><span class="guide-arr">›</span>
+      </div>
+      <div class="guide-steps">
+        <div class="step"><div class="step-n">1</div><div class="step-t">Скачай <strong>Nekoray</strong> с GitHub</div></div>
+        <div class="step"><div class="step-n">2</div><div class="step-t"><strong>Сервер</strong> → <strong>«Добавить из буфера»</strong></div></div>
+        <div class="step"><div class="step-n">3</div><div class="step-t">Правой кнопкой → <strong>«Запустить»</strong></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SUPPORT ══ -->
+<div class="page" id="page-support">
+  <div class="header">
+    <div class="logo">
+      <div class="logo-leaf">💬</div>
+      <div class="logo-name">Поддержка</div>
+    </div>
+    <div class="status-pill on" style="color:#86efac;border-color:rgba(134,239,172,0.3);background:rgba(134,239,172,0.07)">
+      <div class="pill-dot" style="background:#86efac"></div>
+      онлайн
+    </div>
+  </div>
+  <div class="chat-msgs" id="chat-msgs">
+    <div class="msg bot">
+      👋 Привет! Это поддержка траваVPN.<br><br>
+      Напиши свой вопрос — оператор ответит как можно скорее.
+    </div>
+  </div>
+  <div class="chat-in">
+    <input class="chat-inp" id="chat-inp" placeholder="Напиши сообщение..." onkeydown="if(event.key==='Enter')sendSupport()">
+    <button class="btn-send" onclick="sendSupport()">➤</button>
+  </div>
+</div>
+
+<!-- ══ NAV ══ -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="nav-home" onclick="goPage('home')">
+    <span class="nav-ico">🏠</span><span class="nav-lbl">Главная</span>
+  </button>
+  <button class="nav-btn" id="nav-config" onclick="goPage('config')">
+    <span class="nav-ico">📋</span><span class="nav-lbl">Конфиг</span>
+  </button>
+  <button class="nav-btn" id="nav-support" onclick="goPage('support')">
+    <span class="nav-ico">💬</span><span class="nav-lbl">Помощь</span>
+  </button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Telegram Init ──────────────────────────────────────────
+const tg = window.Telegram?.WebApp;
+let tgUser = null;
+let userConfig = null;
+let userSub = null;
+
+if (tg) {
+  tg.ready(); tg.expand();
+  tg.setHeaderColor('#060a08');
+  tg.setBackgroundColor('#060a08');
+  tgUser = tg.initDataUnsafe?.user;
+}
+
+// Имя пользователя из Telegram
+if (tgUser) {
+  document.getElementById('greet-name').textContent =
+    (tgUser.first_name || tgUser.username || 'Привет') + ' 👋';
+} else {
+  document.getElementById('greet-name').textContent = 'Привет! 👋';
+}
+
+// ── Загружаем данные пользователя с бота ──────────────────
+async function loadUserData() {
+  try {
+    const userId = tgUser?.id;
+    if (!userId) return;
+    const r = await fetch(`/api/user/${userId}`);
+    if (!r.ok) return;
+    const d = await r.json();
+
+    userSub    = d.subscription;
+    userConfig = d.config;
+
+    if (userSub) {
+      // Статы
+      const used = userSub.traffic_used_gb || 0;
+      const limit = userSub.traffic_gb || 100;
+      const left = limit - used;
+      const pct  = Math.min(100, Math.round(used/limit*100));
+
+      document.getElementById('stat-traffic').textContent     = used + ' GB';
+      document.getElementById('stat-traffic-sub').textContent = 'из ' + limit + ' GB';
+      document.getElementById('sub-plan-tag').textContent     = userSub.plan?.toUpperCase() || 'PRO';
+      document.getElementById('sub-name').textContent         = limit + ' GB / мес';
+      document.getElementById('sub-days').textContent         = (userSub.days_left || '—') + ' дней';
+      document.getElementById('sub-prog').style.width         = pct + '%';
+      document.getElementById('sub-used').textContent         = 'Использовано: ' + used + ' GB';
+      document.getElementById('sub-left').textContent         = 'Осталось: ' + left + ' GB';
+    }
+
+    // Конфиг
+    if (userConfig) {
+      document.getElementById('cfg-no-sub').style.display  = 'none';
+      document.getElementById('cfg-has-sub').style.display = 'flex';
+      document.getElementById('cfg-str-val').innerHTML     = formatConfig(userConfig);
+      if (d.sub_link) {
+        document.getElementById('sub-link-val').innerHTML = formatSubLink(d.sub_link);
+      }
+    }
+  } catch(e) {
+    console.log('loadUserData error:', e);
+  }
+}
+
+function formatConfig(cfg) {
+  // Подсвечиваем ключевые части конфига
+  return cfg
+    .replace(/vless:\/\//, '<span class="hi">vless://</span>')
+    .replace(/@/, '<span class="hi">@</span>')
+    .replace(/:(\d+)\?/, ':<span class="hi">$1</span>?')
+    .replace(/\?/, '<span class="hi">?</span>')
+    .replace(/#/, '<span class="hi">#</span>');
+}
+function formatSubLink(link) {
+  return link.replace(/https:\/\//, '<span class="hi">https://</span>');
+}
+
+loadUserData();
+
+// ── Nav ───────────────────────────────────────────────────
+function goPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('nav-'+name).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ── Connect toggle ────────────────────────────────────────
+let connected = true;
+function toggleConnect() {
+  connected = !connected;
+  const btn = document.getElementById('btn-connect');
+  const badge = document.getElementById('vpn-badge');
+  if (connected) {
+    btn.className = 'btn-connect on';
+    badge.className = 'status-pill on';
+    document.getElementById('badge-txt').textContent = 'ACTIVE';
+    document.getElementById('conn-ico').textContent  = '✓';
+    document.getElementById('conn-txt').textContent  = 'ПОДКЛЮЧЕНО';
+    showToast('✅ VPN включён');
+  } else {
+    btn.className = 'btn-connect off';
+    badge.className = 'status-pill off';
+    document.getElementById('badge-txt').textContent = 'OFF';
+    document.getElementById('conn-ico').textContent  = '⚡';
+    document.getElementById('conn-txt').textContent  = 'ПОДКЛЮЧИТЬ';
+    document.getElementById('stat-speed').textContent = '—';
+    showToast('⚠️ VPN отключён');
+  }
+}
+
+// ── Speed animation ───────────────────────────────────────
+// ── SPEED TEST ────────────────────────────────────────────
+// Скачивает тестовый файл с твоего сервера и считает реальную скорость.
+// На сервере нужен файл: /var/www/speedtest/10mb.bin (создаётся одной командой).
+// Эндпоинт: https://ВАШ_IP/speedtest/10mb.bin
+
+const SPEED_TEST_URL = '/speedtest/10mb.bin'; // меняется на реальный URL после настройки сервера
+let speedTesting = false;
+
+async function runSpeedTest() {
+  if (speedTesting) return;
+  speedTesting = true;
+
+  const valEl = document.getElementById('stat-speed');
+  const subEl = document.getElementById('stat-speed-sub');
+  const card  = document.getElementById('speed-card');
+
+  valEl.textContent = '...';
+  subEl.textContent = 'тестируем';
+  card.style.opacity = '0.7';
+
+  // Анимация точек
+  let dots = 0;
+  const dotTimer = setInterval(() => {
+    dots = (dots + 1) % 4;
+    valEl.textContent = '.'.repeat(dots + 1);
+  }, 300);
+
+  try {
+    const testUrl = SPEED_TEST_URL + '?_=' + Date.now();
+    const t0 = performance.now();
+    const response = await fetch(testUrl, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+
+    const reader = response.body.getReader();
+    let loaded = 0;
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      loaded += value.length;
+    }
+
+    const elapsed = (performance.now() - t0) / 1000; // секунды
+    const mbps    = (loaded / elapsed / 1024 / 1024).toFixed(1);
+
+    clearInterval(dotTimer);
+    valEl.textContent = mbps + ' MB/s';
+    subEl.textContent = 'реальная скорость ↓';
+    valEl.style.color = parseFloat(mbps) > 5 ? 'var(--accent)' : parseFloat(mbps) > 2 ? 'var(--yellow)' : 'var(--red)';
+    showToast('✅ Скорость: ' + mbps + ' MB/s');
+
+  } catch (err) {
+    clearInterval(dotTimer);
+    // Если сервер ещё не настроен — показываем понятное сообщение
+    if (err.name === 'TypeError' || err.message.includes('fetch')) {
+      valEl.textContent = '—';
+      subEl.textContent = 'сервер не настроен';
+    } else {
+      valEl.textContent = '—';
+      subEl.textContent = 'ошибка теста';
+    }
+    valEl.style.color = 'var(--muted)';
+  }
+
+  card.style.opacity = '1';
+  speedTesting = false;
+  // Сбросить цвет через 30 сек
+  setTimeout(() => {
+    valEl.style.color = '';
+    subEl.textContent = 'нажми для теста';
+  }, 30000);
+}
+
+// ── PING ─────────────────────────────────────────────────
+async function fetchPing() {
+  const el  = document.getElementById('ping-val');
+  const lbl = document.getElementById('ping-lbl');
+  lbl.innerHTML = '<span class="spin">↻</span>';
+  try {
+    const r = await fetch('/api/ping', { signal: AbortSignal.timeout(4000) });
+    if (r.ok) { const d = await r.json(); setPing(d.ms, d.status); return; }
+  } catch {}
+  // Fallback Image timing
+  const img = new Image();
+  const t0  = Date.now();
+  img.onload = img.onerror = () => setPing(Math.max(10, Date.now()-t0-80), 'online');
+  img.src = 'https://'+document.getElementById('srv-host-txt').textContent+'/favicon.ico?_='+Date.now();
+  setTimeout(() => { if (lbl.innerHTML.includes('↻')) setPing(null,'offline'); }, 6000);
+}
+function setPing(ms, status) {
+  const el = document.getElementById('ping-val');
+  document.getElementById('ping-lbl').textContent = 'пинг';
+  if (!ms || status==='offline') { el.textContent='✕'; el.className='ping-ms bad'; return; }
+  el.textContent = ms+' мс';
+  el.className   = 'ping-ms '+(ms<60?'good':ms<120?'ok':'bad');
+}
+fetchPing();
+setInterval(fetchPing, 120000);
+
+// ── Toast ─────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── Config tabs ───────────────────────────────────────────
+function ctab(name, btn) {
+  document.querySelectorAll('.ctab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  ['str','qr','sub'].forEach(t => document.getElementById('ct-'+t).style.display='none');
+  document.getElementById('ct-'+name).style.display='block';
+  if (name==='qr') genQR();
+}
+let qrDone = false;
+function genQR() {
+  if (qrDone || !userConfig) return; qrDone = true;
+  const c = document.getElementById('qr-wrap'); c.innerHTML='';
+  new QRCode(c, {
+    text: userConfig, width:200, height:200,
+    colorDark:'#4cff72', colorLight:'#0c1410',
+    correctLevel: QRCode.CorrectLevel.M
+  });
+}
+
+// ── Copy ──────────────────────────────────────────────────
+function copyConfig() {
+  if (!userConfig) return;
+  navigator.clipboard.writeText(userConfig).catch(()=>{});
+  const btn = document.getElementById('btn-copy-cfg');
+  btn.textContent='✅ Скопировано!'; btn.classList.add('ok');
+  showToast('✅ Скопировано');
+  setTimeout(()=>{ btn.textContent='📋 Скопировать конфиг'; btn.classList.remove('ok'); },2000);
+}
+function copySubLink() {
+  const txt = document.getElementById('sub-link-val').textContent;
+  navigator.clipboard.writeText(txt).catch(()=>{});
+  const btn = document.getElementById('btn-copy-sub');
+  btn.textContent='✅ Скопировано!'; btn.classList.add('ok');
+  showToast('✅ Скопировано');
+  setTimeout(()=>{ btn.textContent='🔗 Скопировать ссылку'; btn.classList.remove('ok'); },2000);
+}
+
+// ── Guide ─────────────────────────────────────────────────
+function toggleG(id) { document.getElementById(id).classList.toggle('open'); }
+
+// ── SUPPORT — отправляем в бот администратору ─────────────
+async function sendSupport() {
+  const inp = document.getElementById('chat-inp');
+  const text = inp.value.trim(); if (!text) return;
+  inp.value = '';
+  addMsg(text, 'user');
+
+  const ty = document.createElement('div');
+  ty.className='typing-ind'; ty.id='typing';
+  ty.innerHTML='<span></span><span></span><span></span>';
+  document.getElementById('chat-msgs').appendChild(ty); scrollChat();
+
+  try {
+    const userId   = tgUser?.id || 0;
+    const userName = tgUser?.first_name || tgUser?.username || 'Пользователь';
+
+    const r = await fetch('/api/support', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user_id: userId, username: userName, message: text })
+    });
+
+    document.getElementById('typing')?.remove();
+
+    if (r.ok) {
+      addMsg('✅ Сообщение отправлено! Оператор ответит тебе в этот чат.', 'bot');
+    } else {
+      addMsg('⚠️ Не удалось отправить. Попробуй ещё раз.', 'bot');
+    }
+  } catch {
+    document.getElementById('typing')?.remove();
+    addMsg('⚠️ Ошибка соединения. Попробуй позже.', 'bot');
+  }
+}
+
+function addMsg(text, role) {
+  const d = document.createElement('div'); d.className='msg '+role;
+  d.innerHTML = text.replace(/\n/g,'<br>');
+  document.getElementById('chat-msgs').appendChild(d); scrollChat();
+}
+function scrollChat() {
+  const m = document.getElementById('chat-msgs');
+  setTimeout(()=>m.scrollTop=m.scrollHeight, 50);
+}
+</script>
+</body>
+</html>
