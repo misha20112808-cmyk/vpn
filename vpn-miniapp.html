@@ -293,6 +293,32 @@
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   ::-webkit-scrollbar { width: 0; }
+
+  /* ── PAY PAGE ── */
+  .plan-card {
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: var(--r); padding: 16px;
+    cursor: pointer; transition: all 0.2s; position: relative;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .plan-card.selected { border-color: rgba(76,255,114,0.5); background: rgba(76,255,114,0.04); }
+  .plan-card:active { transform: scale(0.98); }
+  .plan-left { display: flex; align-items: center; gap: 12px; }
+  .plan-ico  { font-size: 22px; }
+  .plan-name { font-family: var(--head); font-size: 14px; font-weight: 700; }
+  .plan-sub  { font-size: 11px; color: var(--muted); margin-top: 2px; font-family: var(--mono); }
+  .plan-price { font-family: var(--mono); font-size: 18px; font-weight: 700; color: var(--accent); }
+  .plan-best {
+    position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+    background: linear-gradient(135deg, var(--accent), var(--acc2));
+    color: #050a06; font-size: 9px; font-weight: 700; font-family: var(--mono);
+    padding: 3px 10px; border-radius: 10px; letter-spacing: 0.5px; white-space: nowrap;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
 </style>
 </head>
 <body>
@@ -333,10 +359,16 @@
     </div>
 
     <!-- Кнопка -->
-    <button class="btn-connect on" id="btn-connect" onclick="toggleConnect()">
-      <span id="conn-ico">✓</span>
-      <span id="conn-txt">ПОДКЛЮЧЕНО</span>
+    <button class="btn-connect on" id="btn-connect" onclick="openInVpnApp()">
+      <span id="conn-ico">⚡</span>
+      <span id="conn-txt">ПОДКЛЮЧИТЬ</span>
     </button>
+    <div id="no-sub-banner" style="display:none;background:#0c1410;border:1px solid rgba(255,79,79,0.2);border-radius:14px;padding:18px;text-align:center">
+      <div style="font-size:28px;margin-bottom:10px">🔒</div>
+      <div style="font-family:'Unbounded',sans-serif;font-size:14px;font-weight:700;margin-bottom:6px">Нет активной подписки</div>
+      <div style="font-size:12px;color:#3d5c42;margin-bottom:16px;line-height:1.5">Оформи подписку чтобы<br>получить доступ к VPN</div>
+      <button onclick="goPage('pay')" style="width:100%;background:linear-gradient(135deg,#4cff72,#2dcc50);color:#050a06;border:none;border-radius:10px;padding:13px;font-family:'Unbounded',sans-serif;font-size:13px;font-weight:700;cursor:pointer">⚡ Оформить подписку</button>
+    </div>
 
     <!-- Статы -->
     <div class="stats-row">
@@ -368,7 +400,7 @@
         <span id="sub-used">—</span>
         <span id="sub-left">—</span>
       </div>
-      <button class="btn-renew" onclick="showToast('Напишите в поддержку для продления')">⚡ Продлить подписку</button>
+      <button class="btn-renew" onclick="goPage('pay')">⚡ Продлить / сменить тариф</button>
     </div>
 
   </div>
@@ -476,6 +508,69 @@
   </div>
 </div>
 
+<!-- ══ PAY ══ -->
+<div class="page" id="page-pay">
+  <div class="page-hdr">
+    <div class="page-ttl">Подписка</div>
+    <div class="page-sub">VLESS Reality · Stockholm · Aeza</div>
+  </div>
+  <div class="cfg-pad" id="pay-pad">
+
+    <!-- Тарифы -->
+    <div id="plan-cards" style="display:flex;flex-direction:column;gap:10px">
+      <div class="plan-card" id="pc-basic" onclick="selectPlan('basic')">
+        <div class="plan-left">
+          <div class="plan-ico">⚡</div>
+          <div>
+            <div class="plan-name">Базовый</div>
+            <div class="plan-sub">30 GB · 30 дней</div>
+          </div>
+        </div>
+        <div class="plan-price">150 ₽</div>
+      </div>
+      <div class="plan-card selected" id="pc-pro" onclick="selectPlan('pro')">
+        <div class="plan-best">⭐ Популярный</div>
+        <div class="plan-left">
+          <div class="plan-ico">🚀</div>
+          <div>
+            <div class="plan-name">PRO</div>
+            <div class="plan-sub">100 GB · 30 дней</div>
+          </div>
+        </div>
+        <div class="plan-price">250 ₽</div>
+      </div>
+      <div class="plan-card" id="pc-unlimited" onclick="selectPlan('unlimited')">
+        <div class="plan-left">
+          <div class="plan-ico">♾️</div>
+          <div>
+            <div class="plan-name">Безлимит</div>
+            <div class="plan-sub">∞ трафик · 30 дней</div>
+          </div>
+        </div>
+        <div class="plan-price">400 ₽</div>
+      </div>
+    </div>
+
+    <button class="btn-connect on" id="btn-pay" onclick="startPayment()" style="margin-top:4px">
+      <span id="pay-ico">💳</span>
+      <span id="pay-txt">Оплатить 250 ₽</span>
+    </button>
+
+    <div style="text-align:center;font-size:11px;color:#3d5c42;line-height:1.6">
+      Оплата через ЮКассу · Карты РФ, USDT<br>
+      Конфиг выдаётся автоматически после оплаты
+    </div>
+
+    <!-- Статус проверки -->
+    <div id="pay-status" style="display:none;background:#0c1410;border:1px solid rgba(76,255,114,0.15);border-radius:12px;padding:16px;text-align:center">
+      <div id="pay-status-ico" style="font-size:32px;margin-bottom:8px">⏳</div>
+      <div id="pay-status-txt" style="font-size:13px;font-weight:600"></div>
+      <div id="pay-status-sub" style="font-size:11px;color:#3d5c42;margin-top:4px"></div>
+    </div>
+
+  </div>
+</div>
+
 <!-- ══ NAV ══ -->
 <nav class="bottom-nav">
   <button class="nav-btn active" id="nav-home" onclick="goPage('home')">
@@ -483,6 +578,9 @@
   </button>
   <button class="nav-btn" id="nav-config" onclick="goPage('config')">
     <span class="nav-ico">📋</span><span class="nav-lbl">Конфиг</span>
+  </button>
+  <button class="nav-btn" id="nav-pay" onclick="goPage('pay')">
+    <span class="nav-ico">💳</span><span class="nav-lbl">Тарифы</span>
   </button>
   <button class="nav-btn" id="nav-support" onclick="goPage('support')">
     <span class="nav-ico">💬</span><span class="nav-lbl">Помощь</span>
@@ -524,6 +622,17 @@ async function loadUserData() {
 
     userSub    = d.subscription;
     userConfig = d.config;
+
+    // Управляем баннером "нет подписки" и кнопкой подключить
+    const noSubBanner = document.getElementById('no-sub-banner');
+    const connectBtn  = document.getElementById('btn-connect');
+    if (!userSub) {
+      if (noSubBanner) noSubBanner.style.display = 'block';
+      if (connectBtn)  { connectBtn.style.display = 'none'; }
+    } else {
+      if (noSubBanner) noSubBanner.style.display = 'none';
+      if (connectBtn)  { connectBtn.style.display = ''; }
+    }
 
     if (userSub) {
       // Статы
@@ -574,34 +683,198 @@ loadUserData();
 // ── Nav ───────────────────────────────────────────────────
 function goPage(name) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.getElementById('page-'+name).classList.add('active');
+  const page = document.getElementById('page-'+name);
+  if (page) page.classList.add('active');
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('nav-'+name).classList.add('active');
+  const navBtn = document.getElementById('nav-'+name);
+  if (navBtn) navBtn.classList.add('active');
   window.scrollTo(0,0);
 }
 
-// ── Connect toggle ────────────────────────────────────────
-let connected = true;
-function toggleConnect() {
-  connected = !connected;
-  const btn = document.getElementById('btn-connect');
-  const badge = document.getElementById('vpn-badge');
-  if (connected) {
-    btn.className = 'btn-connect on';
-    badge.className = 'status-pill on';
-    document.getElementById('badge-txt').textContent = 'ACTIVE';
-    document.getElementById('conn-ico').textContent  = '✓';
-    document.getElementById('conn-txt').textContent  = 'ПОДКЛЮЧЕНО';
-    showToast('✅ VPN включён');
-  } else {
-    btn.className = 'btn-connect off';
-    badge.className = 'status-pill off';
-    document.getElementById('badge-txt').textContent = 'OFF';
-    document.getElementById('conn-ico').textContent  = '⚡';
-    document.getElementById('conn-txt').textContent  = 'ПОДКЛЮЧИТЬ';
-    document.getElementById('stat-speed').textContent = '—';
-    showToast('⚠️ VPN отключён');
+// ── PAY PAGE ─────────────────────────────────────────────
+let selectedPlan = 'pro';
+const planPrices = {basic: 150, pro: 250, unlimited: 400};
+
+function selectPlan(plan) {
+  selectedPlan = plan;
+  document.querySelectorAll('.plan-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('pc-'+plan).classList.add('selected');
+  document.getElementById('pay-txt').textContent = 'Оплатить ' + planPrices[plan] + ' ₽';
+}
+
+let paymentId   = null;
+let payInterval = null;
+
+async function startPayment() {
+  const userId = tgUser?.id;
+  if (!userId) { showToast('⚠️ Открой через Telegram бот'); return; }
+
+  const btn = document.getElementById('btn-pay');
+  btn.disabled = true;
+  document.getElementById('pay-ico').textContent = '⏳';
+  document.getElementById('pay-txt').textContent = 'Создаём платёж...';
+
+  try {
+    const r = await fetch('/api/payment/create', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({user_id: userId, plan: selectedPlan})
+    });
+    const d = await r.json();
+
+    if (d.ok && d.confirmation_url) {
+      paymentId = d.payment_id;
+      // Открываем страницу оплаты
+      window.open(d.confirmation_url, '_blank');
+      showPayStatus('waiting');
+      // Проверяем статус каждые 5 сек
+      payInterval = setInterval(checkPayStatus, 5000);
+    } else {
+      showToast('❌ ' + (d.error || 'Ошибка оплаты'));
+      resetPayBtn();
+    }
+  } catch (e) {
+    showToast('⚠️ Ошибка соединения');
+    resetPayBtn();
   }
+}
+
+function showPayStatus(state) {
+  const el   = document.getElementById('pay-status');
+  const ico  = document.getElementById('pay-status-ico');
+  const txt  = document.getElementById('pay-status-txt');
+  const sub  = document.getElementById('pay-status-sub');
+  el.style.display = 'block';
+  if (state === 'waiting') {
+    ico.textContent = '⏳'; txt.textContent = 'Ожидаем оплату...';
+    sub.textContent = 'Страница оплаты открыта в браузере';
+  } else if (state === 'success') {
+    ico.textContent = '🎉'; txt.textContent = 'Оплата прошла!';
+    sub.textContent = 'Конфиг уже готов — открой вкладку Конфиг';
+    ico.style.animation = 'none';
+  } else if (state === 'failed') {
+    ico.textContent = '❌'; txt.textContent = 'Платёж не прошёл';
+    sub.textContent = 'Попробуй снова или напиши в поддержку';
+  }
+}
+
+async function checkPayStatus() {
+  if (!paymentId) return;
+  try {
+    const r = await fetch('/api/payment/status/' + paymentId);
+    const d = await r.json();
+    if (d.status === 'succeeded') {
+      clearInterval(payInterval);
+      showPayStatus('success');
+      resetPayBtn();
+      // Перезагружаем данные пользователя
+      setTimeout(() => loadUserData(), 2000);
+      setTimeout(() => goPage('config'), 4000);
+    } else if (d.status === 'canceled') {
+      clearInterval(payInterval);
+      showPayStatus('failed');
+      resetPayBtn();
+    }
+  } catch {}
+}
+
+function resetPayBtn() {
+  const btn = document.getElementById('btn-pay');
+  btn.disabled = false;
+  document.getElementById('pay-ico').textContent = '💳';
+  document.getElementById('pay-txt').textContent = 'Оплатить ' + planPrices[selectedPlan] + ' ₽';
+}
+
+// ── Connect → deeplink в VPN приложение ──────────────────
+function openInVpnApp() {
+  if (!userConfig) {
+    // Нет подписки — показываем баннер оплаты
+    goPage('pay');
+    return;
+  }
+
+  const cfg = encodeURIComponent(userConfig);
+  const ua  = navigator.userAgent.toLowerCase();
+
+  // Определяем ОС
+  const isIOS     = /iphone|ipad|ipod/.test(ua);
+  const isAndroid = /android/.test(ua);
+
+  if (isIOS) {
+    // Hiddify — лучше всего поддерживает VLESS Reality на iOS
+    // Fallback: Streisand
+    const hiddify   = 'hiddify://import/' + cfg;
+    const streisand = 'streisand://import/' + cfg;
+    // Пробуем Hiddify, через 1.5 сек предлагаем альтернативы
+    tryDeeplink(hiddify, streisand, 'ios');
+  } else if (isAndroid) {
+    // v2rayNG — самый популярный на Android
+    const v2rayng = 'v2rayng://install-config?url=' + cfg;
+    const hiddify = 'hiddify://import/' + cfg;
+    tryDeeplink(v2rayng, hiddify, 'android');
+  } else {
+    // Desktop — копируем конфиг
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(userConfig);
+    }
+    showToast('📋 Конфиг скопирован! Вставь в Nekoray/Hiddify');
+    goPage('config');
+  }
+}
+
+function tryDeeplink(primary, fallback, os) {
+  // Пробуем основной deeplink
+  window.location.href = primary;
+
+  // Если через 1.8с приложение не открылось — показываем выбор
+  const t = setTimeout(() => {
+    showAppPicker(primary, fallback, os);
+  }, 1800);
+
+  // Если страница скрылась (приложение открылось) — отменяем таймер
+  document.addEventListener('visibilitychange', function handler() {
+    if (document.hidden) {
+      clearTimeout(t);
+      document.removeEventListener('visibilitychange', handler);
+    }
+  });
+}
+
+function showAppPicker(primary, fallback, os) {
+  const apps = os === 'ios'
+    ? [
+        { name: 'Hiddify',    url: primary,  ico: '🛡️' },
+        { name: 'Streisand',  url: fallback, ico: '🍎' },
+        { name: 'Shadowrocket', url: 'shadowrocket://add/' + encodeURIComponent(userConfig), ico: '🚀' },
+      ]
+    : [
+        { name: 'v2rayNG',  url: primary,  ico: '🤖' },
+        { name: 'Hiddify',  url: fallback, ico: '🛡️' },
+      ];
+
+  // Показываем toast с подсказкой
+  showToast('Выбери VPN приложение ниже 👇');
+
+  // Создаём временную плашку выбора
+  let picker = document.getElementById('app-picker');
+  if (!picker) {
+    picker = document.createElement('div');
+    picker.id = 'app-picker';
+    picker.style.cssText = 'position:fixed;bottom:80px;left:16px;right:16px;background:#0c1410;border:1px solid rgba(76,255,114,0.2);border-radius:16px;padding:16px;z-index:200;animation:slideUp 0.3s ease';
+    document.body.appendChild(picker);
+  }
+
+  picker.innerHTML = `
+    <div style="font-size:12px;color:#6b9172;font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px">Выбери приложение</div>
+    ${apps.map(a => `
+      <button onclick="window.location.href='${a.url}';document.getElementById('app-picker').remove()"
+        style="width:100%;background:none;border:1px solid rgba(76,255,114,0.15);border-radius:10px;padding:12px;color:var(--text);font-size:14px;font-weight:600;cursor:pointer;margin-bottom:8px;display:flex;align-items:center;gap:10px;text-align:left">
+        <span style="font-size:20px">${a.ico}</span>${a.name}
+      </button>`).join('')}
+    <button onclick="this.parentElement.remove();goPage('config')" style="width:100%;background:none;border:none;color:#3d5c42;font-size:12px;cursor:pointer;margin-top:4px">Скопировать конфиг вручную →</button>
+  `;
+
+  setTimeout(() => picker?.remove(), 15000);
 }
 
 // ── Speed animation ───────────────────────────────────────

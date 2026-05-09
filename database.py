@@ -174,3 +174,23 @@ class Database:
             conn.execute(
                 "UPDATE payments SET status='paid' WHERE id=?", (payment_id,)
             )
+
+    def save_payment_id(self, user_id: int, payment_id: str, plan: str):
+        with self._conn() as conn:
+            conn.execute("""
+                INSERT INTO payments (user_id, amount, plan, status)
+                VALUES (?, 0, ?, 'pending')
+                ON CONFLICT DO NOTHING
+            """, (user_id, plan))
+            conn.execute(
+                "UPDATE payments SET status=? WHERE user_id=? AND plan=? AND status='pending'",
+                (payment_id, user_id, plan)
+            )
+
+    def get_payment_by_id(self, payment_id: str) -> dict | None:
+        with self._conn() as conn:
+            row = conn.execute(
+                "SELECT * FROM payments WHERE status=?", (payment_id,)
+            ).fetchone()
+            return dict(row) if row else None
+

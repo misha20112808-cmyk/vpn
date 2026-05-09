@@ -135,6 +135,88 @@ async def speedtest_file(request):
     return web.Response(body=generate(), headers=headers)
 
 
+
+# ── СОЗДАНИЕ ПЛАТЕЖА ──────────────────────────────────────────
+@routes.post('/api/payment/create')
+async def api_create_payment(request):
+    try:
+        from payment import create_payment, PLANS
+        from config import YOOKASSA_SHOP_ID
+        if not YOOKASSA_SHOP_ID:
+            return web.json_response({'ok': False, 'error': 'Оплата не настроена'}, status=503)
+        data    = await request.json()
+        user_id = int(data.get('user_id', 0))
+        plan    = data.get('plan', 'basic')
+        if plan not in PLANS:
+            return web.json_response({'ok': False, 'error': 'Неверный план'}, status=400)
+        result = await create_payment(user_id, plan)
+        if result:
+            return web.json_response({'ok': True, **result})
+        return web.json_response({'ok': False, 'error': 'Ошибка создания платежа'}, status=500)
+    except Exception as e:
+        log.error(f'payment create error: {e}')
+        return web.json_response({'ok': False}, status=500)
+
+
+# ── WEBHOOK ЮКассы ────────────────────────────────────────────
+@routes.post('/api/payment/webhook')
+async def api_payment_webhook(request):
+    try:
+        data   = await request.json()
+        event  = data.get('event', '')
+        obj    = data.get('object', {})
+        status = obj.get('status', '')
+        meta   = obj.get('metadata', {})
+        user_id = int(meta.get('user_id', 0))
+        plan    = meta.get('plan', 'basic')
+
+        if event == 'payment.succeeded' or status == 'succeeded':
+            log.info(f'💰 Оплата получена: user={user_id} plan={plan}')
+            from payment import activate_after_payment
+            # Получаем бота через импорт
+            try:
+                from bot import bot as tg_bot
+            except Exception:
+                tg_bot = None
+            asyncio.create_task(activate_after_payment(user_id, plan, tg_bot))
+
+        return web.json_response({'ok': True})
+    except Exception as e:
+        log.error(f'webhook error: {e}')
+        return web.json_response({'ok': True})  # всегда 200 для ЮКассы
+
+
+# ── ПРОВЕРКА СТАТУСА ПЛАТЕЖА ──────────────────────────────────
+@routes.get('/api/payment/status/{payment_id}')
+async def api_payment_status(request):
+    try:
+        from payment import check_payment
+        pid    = request.match_info['payment_id']
+        status = await check_payment(pid)
+        return web.json_response({'status': status})
+    except Exception as e:
+        return web.json_response({'status': 'error'})
+
+
+# ── СТРАНИЦА ПОСЛЕ ОПЛАТЫ ─────────────────────────────────────
+@routes.get('/api/payment/success')
+async def api_payment_success(request):
+    user_id = request.rel_url.query.get('user_id', '0')
+    plan    = request.rel_url.query.get('plan', 'basic')
+    html = f"""<!DOCTYPE html><html><head><meta charset=UTF-8>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{{background:#060a08;color:#d8f0dc;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:20px}}
+.box{{max-width:340px}}.ico{{font-size:64px;margin-bottom:20px}}.ttl{{font-size:22px;font-weight:700;margin-bottom:10px;color:#4cff72}}
+.txt{{color:#6b9172;font-size:14px;line-height:1.6;margin-bottom:24px}}.btn{{display:inline-block;background:#4cff72;color:#050a06;padding:14px 28px;border-radius:12px;text-decoration:none;font-weight:700;font-size:15px}}</style>
+</head><body><div class="box">
+<div class="ico">🎉</div>
+<div class="ttl">Оплата прошла!</div>
+<div class="txt">Подписка активирована. Конфиг уже готов — открой бота и нажми «Мой конфиг».</div>
+<a class="btn" href="https://t.me/">Вернуться в бот</a>
+</div></body></html>"""
+    return web.Response(text=html, content_type='text/html')
+
+
 # ── ЗАПУСК ────────────────────────────────────────────────────
 async def start_api():
     app = web.Application(client_max_size=10 * 1024 * 1024)  # макс 10MB upload
